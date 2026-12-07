@@ -22,6 +22,15 @@ jobs:
             adb install tablet/releases/CubeLink-Tablet-Unified-1.2.0.apk
             adb shell am start -W -n kr.eoreum.cubelink.tablet/.Studio
             sleep 5
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell dumpsys activity activities | grep mResumedActivity || true
+            adb shell settings put secure accessibility_enabled 1
+            adb shell uiautomator dump /sdcard/first.xml
+            adb shell cat /sdcard/first.xml
+            adb logcat -d -s chromium WebViewFactory AndroidRuntime | tail -60
+            sleep 3
             adb shell uiautomator dump /sdcard/home.xml
+            adb shell cat /sdcard/home.xml
             adb shell cat /sdcard/home.xml | grep '시뮬레이션 모드'
             adb shell cat /sdcard/home.xml | grep '실물 제어 모드'
