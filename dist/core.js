@@ -27,8 +27,8 @@ export function poseAt(station,height,gripper=120){
 }
 export class World{
  constructor(mission){this.reset(mission);}
- reset(mission){this.mission=mission;this.pose={...START};this.sensor=40;this.held=null;this.events=[];this.elapsed=0;this.steps=0;this.used=new Set();this.cubes=Array.from({length:mission.count||0},(_,i)=>({id:i,color:['red','green','blue'][i%3],defect:i===1,station:'A',x:PADS.A.x,y:PAD_TOP+HALF+(mission.count-1-i)*SIZE,z:PADS.A.z,picked:false,releases:0}));}
- event(type,data={}){this.events.push({type,...data,time:this.elapsed});}
+ reset(mission){this.mission=mission;this.continuous=false;this.pose={...START};this.sensor=40;this.held=null;this.events=[];this.elapsed=0;this.steps=0;this.used=new Set();this.cubes=Array.from({length:mission.count||0},(_,i)=>({id:i,color:['red','green','blue'][i%3],defect:i===1,station:'A',x:PADS.A.x,y:PAD_TOP+HALF+(mission.count-1-i)*SIZE,z:PADS.A.z,picked:false,releases:0}));}
+ event(type,data={}){if(this.continuous && this.events.length>=4096)this.events.splice(0,2048);this.events.push({type,...data,time:this.elapsed});}
  stack(station,exclude=null){return this.cubes.filter(c=>c.id!==exclude&&c.station===station).sort((a,b)=>b.y-a.y);}
  target(station,mode){
   const stack=this.stack(station,this.held);
@@ -56,7 +56,7 @@ export class Runner{
  async run(program){if(this.running)throw Error('이미 실행 중입니다.');const t=++this.token;this.world.inputSensor=this.world.sensor;this.running=true;try{await this.execute(program,t,0);}finally{if(t===this.token)this.running=false;}return t===this.token;}
  async execute(program,t,depth,continuous=false){if(depth>20)throw Error('반복/조건 중첩은 20단계까지 가능합니다.');for(const c of program){if(t!==this.token)return;const w=this.world;if(++w.steps>10000&&!continuous)throw Error('10,000회 실행 한도입니다. 반복 범위를 줄이세요.');w.used.add(c.kind);this.onStep(c.id);
   if(c.kind==='repeat'||c.kind==='forever'){
-   const n=c.kind==='forever'?Infinity:c.count;if(c.kind==='repeat'&&(!Number.isInteger(n)||n<1||n>99))throw Error('반복 횟수는 1~99입니다.');
+   if(c.kind==='forever')w.continuous=true;const n=c.kind==='forever'?Infinity:c.count;if(c.kind==='repeat'&&(!Number.isInteger(n)||n<1||n>99))throw Error('반복 횟수는 1~99입니다.');
    for(let i=0;i<n&&t===this.token;i++){await this.execute(c.body,t,depth+1,continuous||c.kind==='forever');if(!await this.wait(25,t))return;}continue;
   }
   if(c.kind==='if'){w.event('branch',{value:w.sensor,op:c.op,threshold:c.value});const yes=c.op==='le'?w.sensor<=c.value:c.op==='ge'?w.sensor>=c.value:w.sensor===c.value;await this.execute(yes?c.body:c.elseBody,t,depth+1,continuous);continue;}

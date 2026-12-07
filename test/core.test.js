@@ -33,7 +33,7 @@ test('forever continues past finite command budget and stops on request',async()
  const w=new World(missions[0]);let reads=0;
  const runner=new Runner(w,{sleep:async()=>{},onStep:id=>{if(id==='repeat-read'&&++reads===10050)runner.stop();}});
  await runner.run([{kind:'forever',body:[{kind:'read',id:'repeat-read'}]}]);
- assert.equal(reads,10050);assert.equal(runner.running,false);
+ assert.ok(w.events.length<=4096);assert.equal(reads,10050);assert.equal(runner.running,false);
 });
 test('forever alternates two joint targets until explicit stop',async()=>{
  const w=new World(missions[0]);let targets=[];let frames=0;

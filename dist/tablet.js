@@ -1,0 +1,46 @@
+'use strict';
+const classic = location.pathname.includes('/classic/');
+const physical = new URLSearchParams(location.search).get('mode') === 'usb';
+const home = classic ? '../home.html' : './home.html';
+document.body.classList.add('tablet');
+const nav = document.createElement('nav');
+nav.className = 'tablet-nav';
+document.body.prepend(nav);
+function button(label, action) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = action;
+  nav.append(b);
+}
+let leaving = false;
+window.returnHome = async () => {
+  if (leaving) return;
+  leaving = true;
+  try {if ((await window.tabletLeave?.()) !== false) location.replace(home);}
+  catch (e) {alert(e.message);}
+  finally {leaving = false;}
+};
+button('‹ 대문', window.returnHome);
+if (physical) {
+  document.querySelector('.mode').textContent='● 실물 제어';
+  for(const id of ['run','judge','distance'])document.getElementById(id)?.classList.add('mode-hidden');
+  button('▶ 실시간 실행',()=>document.getElementById('real-run').click());
+  button('USB 연결 관리', () => document.getElementById('hardware').click());
+  button('■ 정지', () => document.getElementById('hw-emergency').click());
+  const distance = document.createElement('output'), graph = document.createElement('canvas');
+  graph.id='hw-graph'; nav.append(distance,graph);
+  const samples=[];
+  window.addEventListener('tablet-distance', e=>{
+    samples.push(e.detail);if(samples.length>80)samples.shift();
+    distance.textContent=e.detail==null?'초음파 미수신':e.detail+' cm';
+    const c=graph.getContext('2d');c.clearRect(0,0,graph.width,graph.height);c.beginPath();c.strokeStyle='#69e3bc';c.lineWidth=4;
+    samples.forEach((v,i)=>{if(v!=null){const x=i*graph.width/80,y=graph.height*(1-v/400);if(i===0||samples[i-1]==null)c.moveTo(x,y);else c.lineTo(x,y);}});c.stroke();
+  });
+} else {
+  button('▶ 실행',()=>document.getElementById('run').click());
+  button('■ 정지',()=>document.getElementById('stop').click());
+  for(const id of ['real-run','realtime-ready','hardware']) document.getElementById(id)?.classList.add('mode-hidden');
+}
+document.querySelector('.brand')?.removeAttribute('href');
+new ResizeObserver(()=>window.dispatchEvent(new Event('resize'))).observe(document.getElementById('workspace'));
+document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))setTimeout(()=>e.target.scrollIntoView({block:'nearest'}),220);});

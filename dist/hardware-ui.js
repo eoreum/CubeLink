@@ -2,7 +2,7 @@ import {CubeLinkUSB,hardwareStatus,INITIALIZED} from './hardware.js';
 import {PhysicalRunner} from './hardware-runner.js';
 import {LIMITS} from './core.js';
 export function mountHardware({program,highlight,lock,status,beginPhysical,onPose,onSensor,onElapsed=()=>{}}){
- const $=id=>document.getElementById(id);let busy=false,physical=false,lastState='disconnected';const lines=[];
+ const $=id=>document.getElementById(id);let leaving=false,busy=false,physical=false,lastState='disconnected';const lines=[];
  const usb=new CubeLinkUSB({onChange:()=>{render();if(!usb.ready&&physicalRunner?.running)physicalRunner.cancel();},onLine:line=>{lines.push(line);if(lines.length>80)lines.shift();$('hw-log').textContent=lines.join('\n');}});
  const physicalRunner=new PhysicalRunner(usb,{onStep:highlight,onPose,onSensor});
  function render(){const state=usb.state,connected=state!=='disconnected';if(state!==lastState&&['verified','recovery'].includes(state)){const pose=lastState==='verifying'?usb.reportedPose:usb.pose;for(const k of Object.keys(LIMITS))if(Number.isFinite(pose?.[k]))$('hw-start-'+k).value=pose[k];}lastState=state;$('hw-status').textContent=usb.message||'USB 연결 전';$('hw-state').textContent=({disconnected:'연결 전',opening:'포트 선택',verifying:'펌웨어 확인',verified:usb.identity?.safeInit?'정상 연결 · 준비 전':'호환 모드 연결',recovery:'자세 확인 필요',initializing:'초기화 중',ready:usb.autoInitialized?'실물 준비 완료':'호환 모드 준비',stopping:'모터 해제 중',parking:'저장 종료 중',fault:'연결 오류'})[state];
@@ -21,9 +21,16 @@ export function mountHardware({program,highlight,lock,status,beginPhysical,onPos
  function range(){const k=$('hw-joint').value,[lo,hi]=LIMITS[k];$('hw-angle').min=lo;$('hw-angle').max=hi;$('hw-angle').value=usb.pose[k];$('hw-range').textContent=lo+'~'+hi+'°';}range();$('hw-joint').onchange=range;
  $('hw-manual').onclick=()=>action(async()=>{physical=true;try{beginPhysical();await usb.moveTo({...usb.pose,[$('hw-joint').value]:Number($('hw-angle').value)},{onPose});status('선택한 관절의 명령 전송 완료 · 실제 방향을 확인하세요.');}finally{physical=false;}});
  $('hw-teach').onclick=()=>{try{usb.record($('hw-station').value,$('hw-level').value);status('현재 명령 자세를 작업대 위치로 저장했습니다.');}catch(e){status(e.message);}render();};
- $('real-run').onclick=()=>action(async()=>{if(!$('hw-trial').checked)throw Error('실물 시험판 안내를 먼저 확인하세요.');const p=program();physical=true;beginPhysical();status('실시간 실행 중 · 현재 블록을 연결된 로봇에 순서대로 전송합니다.');const started=performance.now();let timer;try{const execution=physicalRunner.run(p);render();timer=setInterval(()=>onElapsed(performance.now()-started),100);const done=await execution;status(done?'실시간 실행 완료 · 실제 큐브 결과는 관찰로 확인하세요.':'실시간 실행을 정지했습니다.');}catch(e){await usb.emergency().catch(()=>{});throw e;}finally{clearInterval(timer);onElapsed(performance.now()-started);physical=false;highlight(null);}});
+ $('real-run').onclick=()=>action(async()=>{if(!$('hw-trial').checked)throw Error('실물 시험판 안내를 먼저 확인하세요.');const p=program();physical=true;beginPhysical();status('실시간 실행 중 · 현재 블록을 연결된 로봇에 순서대로 전송합니다.');const started=performance.now();let timer;try{const execution=physicalRunner.run(p);render();timer=setInterval(()=>onElapsed(performance.now()-started),100);const done=await execution;status(done?'실시간 실행 완료 · 실제 큐브 결과는 관찰로 확인하세요.':'실시간 실행을 정지했습니다.');}catch(e){if(!leaving)await usb.emergency().catch(()=>{});throw e;}finally{clearInterval(timer);onElapsed(performance.now()-started);physical=false;highlight(null);}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&physicalRunner.running){physicalRunner.cancel();usb.emergency().catch(()=>{});}});
  window.addEventListener('beforeunload',e=>{if(usb.ready||physicalRunner.running){e.preventDefault();e.returnValue='';}});
  $('hw-notice').textContent=hardwareStatus.reason+(usb.serial?'':' 이 브라우저에서는 USB 시리얼을 사용할 수 없습니다. PC Chrome/Edge로 열어주세요.');render();
- return {usb,lock(value){busy=value;render();},isPhysical:()=>physical||['initializing','parking'].includes(usb.state),stop:async()=>{physicalRunner.cancel();await usb.emergency();return usb.message;},hasMotor:()=>usb.ready,INITIALIZED};
+ return {usb,async quiesce(){
+  leaving=true;
+  try {
+    physicalRunner.cancel();usb.epoch++;
+    const until=Date.now()+2500;
+    while(physical||usb.moving){if(Date.now()>until)throw Error('동작 정지 확인 후 다시 시도하세요.');await new Promise(r=>setTimeout(r,25));}
+  }finally{leaving=false;}
+ },lock(value){busy=value;render();},isPhysical:()=>physical||['initializing','parking'].includes(usb.state),stop:async()=>{physicalRunner.cancel();await usb.emergency();return usb.message;},hasMotor:()=>usb.ready,INITIALIZED};
 }
