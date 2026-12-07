@@ -7,3 +7,20 @@
 #hw-start-pose input{width:70px;padding:7px;border:1px solid #cbd4e3;border-radius:6px}#hw-start-pose label{font-size:12px}#hw-capabilities{color:#8a5d20}
 
 .realtime-ready{font-size:11px;color:#17816c;line-height:1.6}
+
+/* Tablet viewport adaptive layout: CSS pixels, not physical display resolution. */
+html{min-width:0;overflow-x:hidden}
+body{min-height:100dvh}
+main{width:100%;padding-inline:clamp(8px,2vw,30px);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.studio{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+.studio>*{min-width:0}
+#workspace{height:clamp(240px,48dvh,680px);min-height:240px;flex:1}
+#robot{height:clamp(180px,36dvh,520px);min-height:180px;flex:1}
+footer{position:sticky;bottom:0;z-index:20;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #263c5610}
+.header-tools,.run-actions{flex-wrap:wrap;min-width:0}
+#status{min-width:0;overflow-wrap:anywhere}
+@media(pointer:coarse){button,.quick button,.panel-bar button{min-height:44px;touch-action:manipulation}.blocklyHtmlInput{font-size:18px!important}}
+@media(orientation:landscape) and (min-width:640px){.studio{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}.coding{min-height:0}.simulation #robot{height:clamp(180px,38dvh,520px);flex:1}header{min-height:0;padding:8px 12px}.mission-top{margin-bottom:8px}.brief{padding:8px 12px;margin-bottom:8px}main{padding-top:8px}.run-actions{width:auto}.select-label{min-width:0}}
+@media(orientation:portrait) and (max-width:1000px), (max-width:639px){.studio{grid-template-columns:minmax(0,1fr)}.coding{min-height:0}#workspace{height:clamp(300px,46dvh,650px);flex:none}.simulation #robot{height:clamp(240px,36dvh,520px);flex:none}.select-label{min-width:0}.header-tools{width:auto}.run-actions{width:100%}}
+@media(max-height:500px) and (orientation:landscape){footer{gap:4px;margin-top:6px;padding:5px 8px}.run-actions{gap:4px}#status{font-size:11px}.safety-note{display:none}}
+dialog{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
