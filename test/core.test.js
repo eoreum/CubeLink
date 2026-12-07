@@ -28,3 +28,16 @@ test('block limit and deadline do not accept inefficient or late solutions',asyn
 test('wrong sensor branch rejected for each case',async()=>{const m=missions[16];for(const sensor of [10,35]){const w=new World(m);w.sensor=sensor;await new Runner(w,{sleep:async()=>{}}).run(transport('A',sensor===10?'C':'B'));assert.equal(judge(w).pass,false);}});
 test('pick is only permitted for the top of a stack',()=>{const w=new World(missions[8]);w.move({...w.target('A','pick'),gripper:120});w.move({...w.pose,gripper:50});assert.equal(w.held,0);assert.ok(distance(w.cubes[0],tip(w.pose))<1);});
 test('overriding sensor cannot replace the original condition test input',async()=>{const w=new World(missions[13]);w.sensor=35;await new Runner(w,{sleep:async()=>{}}).run([{kind:'sensor',value:10},branch([grip(false)],[grip(true)])]);assert.equal(judge(w).pass,false);});
+
+test('forever continues past finite command budget and stops on request',async()=>{
+ const w=new World(missions[0]);let reads=0;
+ const runner=new Runner(w,{sleep:async()=>{},onStep:id=>{if(id==='repeat-read'&&++reads===10050)runner.stop();}});
+ await runner.run([{kind:'forever',body:[{kind:'read',id:'repeat-read'}]}]);
+ assert.equal(reads,10050);assert.equal(runner.running,false);
+});
+test('forever alternates two joint targets until explicit stop',async()=>{
+ const w=new World(missions[0]);let targets=[];let frames=0;
+ const runner=new Runner(w,{sleep:async()=>{},animate:async()=>{if(++frames%16===0){targets.push(w.pose.base);if(targets.length===6)runner.stop();}}});
+ await runner.run([{kind:'forever',body:[servo('base',90),servo('base',120)]}]);
+ assert.deepEqual(targets,[90,120,90,120,90,120]);assert.equal(runner.running,false);
+});
