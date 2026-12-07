@@ -54,12 +54,12 @@ export class Runner{
  stop(){this.token++;this.running=false;}
  async wait(ms,t){for(let left=ms;left>0&&t===this.token;left-=25){const started=performance.now();await this.sleep(Math.min(25,left));if(t===this.token)this.world.elapsed+=performance.now()-started;}return t===this.token;}
  async run(program){if(this.running)throw Error('이미 실행 중입니다.');const t=++this.token;this.world.inputSensor=this.world.sensor;this.running=true;try{await this.execute(program,t,0);}finally{if(t===this.token)this.running=false;}return t===this.token;}
- async execute(program,t,depth){if(depth>20)throw Error('반복/조건 중첩은 20단계까지 가능합니다.');for(const c of program){if(t!==this.token)return;const w=this.world;if(++w.steps>10000)throw Error('10,000회 실행 한도입니다. 반복 범위를 줄이세요.');w.used.add(c.kind);this.onStep(c.id);
+ async execute(program,t,depth,continuous=false){if(depth>20)throw Error('반복/조건 중첩은 20단계까지 가능합니다.');for(const c of program){if(t!==this.token)return;const w=this.world;if(++w.steps>10000&&!continuous)throw Error('10,000회 실행 한도입니다. 반복 범위를 줄이세요.');w.used.add(c.kind);this.onStep(c.id);
   if(c.kind==='repeat'||c.kind==='forever'){
    const n=c.kind==='forever'?Infinity:c.count;if(c.kind==='repeat'&&(!Number.isInteger(n)||n<1||n>99))throw Error('반복 횟수는 1~99입니다.');
-   for(let i=0;i<n&&t===this.token;i++){await this.execute(c.body,t,depth+1);if(!await this.wait(25,t))return;}continue;
+   for(let i=0;i<n&&t===this.token;i++){await this.execute(c.body,t,depth+1,continuous||c.kind==='forever');if(!await this.wait(25,t))return;}continue;
   }
-  if(c.kind==='if'){w.event('branch',{value:w.sensor,op:c.op,threshold:c.value});const yes=c.op==='le'?w.sensor<=c.value:c.op==='ge'?w.sensor>=c.value:w.sensor===c.value;await this.execute(yes?c.body:c.elseBody,t,depth+1);continue;}
+  if(c.kind==='if'){w.event('branch',{value:w.sensor,op:c.op,threshold:c.value});const yes=c.op==='le'?w.sensor<=c.value:c.op==='ge'?w.sensor>=c.value:w.sensor===c.value;await this.execute(yes?c.body:c.elseBody,t,depth+1,continuous);continue;}
   if(c.kind==='stop'){w.event('stop');this.stop();return;}
   if(c.kind==='wait'){if(!await this.wait(c.ms,t))return;w.event('wait',{ms:c.ms});continue;}
   if(c.kind==='sensor'){w.sensor=c.value;w.event('sensor',{value:c.value});continue;}
