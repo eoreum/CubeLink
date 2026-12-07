@@ -1,0 +1,27 @@
+name: Tablet APK install check
+on:
+  push:
+    branches: [tablet-unified-preview-20261207]
+    paths: ['tablet/releases/*.apk', '.github/workflows/tablet-install.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow Android emulator access to KVM
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_c
+          script: |
+            adb install tablet/releases/CubeLink-Tablet-Unified-1.2.0.apk
+            adb shell am start -W -n kr.eoreum.cubelink.tablet/.Studio
+            sleep 5
+            adb shell uiautomator dump /sdcard/home.xml
+            adb shell cat /sdcard/home.xml | grep '시뮬레이션 모드'
+            adb shell cat /sdcard/home.xml | grep '실물 제어 모드'
