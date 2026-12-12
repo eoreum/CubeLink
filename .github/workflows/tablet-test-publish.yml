@@ -1,0 +1,28 @@
+name: Publish Tablet 1.2.2 test APK
+on:
+  push:
+    branches: [tablet-simple-usb-20261212]
+    paths: ['.github/workflows/tablet-test-publish.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CubeLink-Tablet-1.2.2-test
+          run-id: 48975506921
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Publish exact test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          apk=candidate/CubeLink-Tablet-Unified-1.2.2-test.apk
+          test -s "$apk"
+          sha256sum "$apk"
+          gh release create tablet-v1.2.2-test "$apk" --target 7dc2efa0dceb0edd4f57279e3b77fd2edb5a863d --prerelease --title "CubeLink Tablet 1.2.2 Test" --notes "Signed test candidate from build 48975506921. Physical USB operation has not been verified. Not a production release."
