@@ -4,3 +4,12 @@ html{scroll-padding-block:4rem;min-width:0}body{padding:env(safe-area-inset-top)
 .tablet-nav{position:sticky;top:0;z-index:11;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 12px;background:#14283f;color:white}.tablet-nav button{font:inherit;font-weight:600;min-height:42px;padding:0 12px;border:0;border-radius:8px}.tablet-nav output{color:white}
 body.tablet main,.tablet .panel,.tablet .studio>*{min-width:0;max-width:100%}.tablet dialog{max-width:94vw;max-height:88dvh;overflow:auto}.tablet .actions,.tablet .quick,.tablet .panel-bar,.tablet .header-tools{flex-wrap:wrap}.tablet .blocklyHtmlInput{font-size:18px!important}.tablet .studio{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tablet #workspace{height:clamp(270px,48dvh,630px)}.tablet #robot{height:clamp(220px,38dvh,510px)}.tablet #workspace,.tablet #robot{min-width:0}.tablet #hw-graph{width:min(140px,24vw);height:30px}.tablet .mode-hidden{display:none!important}
 @media(max-width:820px),(orientation:portrait){.tablet .studio{display:grid;grid-template-columns:minmax(0,1fr)}.tablet header,.tablet .panel-bar{height:auto;flex-wrap:wrap}.tablet .mission-top{display:flex;flex-wrap:wrap}.tablet .brief{grid-template-columns:minmax(0,1fr)}.tablet #workspace{height:clamp(280px,45dvh,560px)}}
+
+/* Keep Blockly toolbox/flyout in the workspace stacking context, below status controls. */
+.tablet #workspace{position:relative;isolation:isolate;overflow:hidden;flex:none}
+.tablet .panel.coding{position:relative;isolation:isolate;z-index:0;overflow:hidden}
+.tablet footer{position:sticky;bottom:0;z-index:100;background:#fff;isolation:isolate;max-width:100%}
+.tablet .run-actions{min-width:0;max-width:100%;flex-wrap:wrap}
+.tablet #status,.tablet #realtime-ready{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.tablet #status{flex:1 1 100%}
+.tablet .tablet-nav{z-index:110}
