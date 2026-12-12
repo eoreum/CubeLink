@@ -24,12 +24,15 @@ export function mountHardware({program,highlight,lock,status,beginPhysical,onPos
  const auto=!!usb.identity?.safeInit&&$('hw-power').value==='auto';
  const pose={...usb.reportedPose};
  const known=Object.keys(LIMITS).every(k=>Number.isFinite(pose[k])&&pose[k]>=LIMITS[k][0]&&pose[k]<=LIMITS[k][1]);
- if(!auto&&!known){$('hardware-dialog').showModal();return;}
- if(!window.confirm(auto?'팔을 받치고 저장자세 90° / 30° / 160° / 90°인지 확인하세요. 확인하면 안전 초기화가 시작됩니다.':'팔을 받치고 실제 관절이 보고된 각도 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 와 같은지 확인하세요. 일치할 때만 진행하세요.')){ $('hardware-dialog').showModal();return; }
+ if(!auto&&!known){
+  for(const k of Object.keys(LIMITS))if(!Number.isFinite(pose[k]))pose[k]=INITIALIZED[k];
+  if(!window.confirm('구형 펌웨어: 각도 센서 확인 불가. 교사가 팔을 받치고 실제 자세가 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 인지 직접 확인하세요. 다르면 취소 후 고급 설정에서 각도를 입력하세요. 자동 이동은 하지 않습니다. 모터 전원은 별도로 차단해야 합니다.')){$('hardware-dialog').showModal();return;}
+ }
+ if((auto||known)&&!window.confirm(auto?'팔을 받치고 저장자세 90° / 30° / 160° / 90°인지 확인하세요. 확인하면 안전 초기화가 시작됩니다.':'팔을 받치고 실제 관절이 보고된 각도 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 와 같은지 확인하세요. 일치할 때만 진행하세요.')){ $('hardware-dialog').showModal();return; }
  await usb.initialize(true,{powerMode:$('hw-power').value,pose});
  $('hw-trial').checked=true;onPose({...usb.pose});status(usb.message);render();
  });};
- $('hw-connect').onclick=()=>action(async()=>{await usb.connect();for(const k of Object.keys(LIMITS))$('hw-start-'+k).value=usb.reportedPose[k]??90;render();});$('hw-init').onclick=()=>action(async()=>{const pose=Object.fromEntries(Object.keys(LIMITS).map(k=>[k,Number($('hw-start-'+k).value)]));await usb.initialize($('hw-confirm').checked,{powerMode:$('hw-power').value,pose});onPose({...usb.pose});status(usb.message);});
+ $('hw-connect').onclick=()=>action(async()=>{await usb.connect();for(const k of Object.keys(LIMITS))$('hw-start-'+k).value=usb.reportedPose[k]??90;render();});$('hw-init').onclick=()=>action(async()=>{const pose=Object.fromEntries(Object.keys(LIMITS).map(k=>[k,Number($('hw-start-'+k).value)]));await usb.initialize($('hw-confirm').checked,{powerMode:$('hw-power').value,pose});if(simpleTablet){$('hw-trial').checked=true;$('hardware-dialog').close();}onPose({...usb.pose});status(usb.message);});
  $('hw-power').onchange=()=>{$('hw-confirm').checked=false;render();};$('hw-confirm').onchange=render;$('hw-trial').onchange=render;$('hw-disconnect').onclick=()=>action(async()=>{await usb.close();status(usb.message);});$('hw-park').onclick=()=>action(async()=>{await usb.park();onPose({...usb.pose});status('저장자세 이동·모터 해제 완료');});
  $('hw-emergency').onclick=async()=>{physicalRunner.cancel();try{await usb.emergency();status(usb.message);}catch(e){status(e.message);}render();};
  function range(){const k=$('hw-joint').value,[lo,hi]=LIMITS[k];$('hw-angle').min=lo;$('hw-angle').max=hi;$('hw-angle').value=usb.pose[k];$('hw-range').textContent=lo+'~'+hi+'°';}range();$('hw-joint').onchange=range;
