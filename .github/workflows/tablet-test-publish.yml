@@ -1,4 +1,4 @@
-name: Publish Tablet 1.2.2 test APK
+name: Publish Tablet 1.2.3 test APK
 on:
   push:
     branches: [tablet-simple-usb-20261212]
@@ -12,8 +12,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: CubeLink-Tablet-1.2.2-test
-          run-id: 48975506921
+          name: CubeLink-Tablet-1.2.3-test
+          run-id: 48980681989
           github-token: ${{ github.token }}
           path: candidate
       - name: Publish exact test APK
@@ -22,7 +22,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          apk=candidate/CubeLink-Tablet-Unified-1.2.2-test.apk
+          apk=candidate/CubeLink-Tablet-Unified-1.2.3-test.apk
           test -s "$apk"
           sha256sum "$apk"
-          gh release create tablet-v1.2.2-test "$apk" --target 7dc2efa0dceb0edd4f57279e3b77fd2edb5a863d --prerelease --title "CubeLink Tablet 1.2.2 Test" --notes "Signed test candidate from build 48975506921. Physical USB operation has not been verified. Not a production release."
+          gh release create tablet-v1.2.3-test "$apk" --target 57d1315ac3d918b308007ed64c61ac77816ce2a0 --prerelease --title "CubeLink Tablet 1.2.3 Test" --notes "Signed test candidate from build 48980681989. Physical USB operation has not been verified. Not a production release."
