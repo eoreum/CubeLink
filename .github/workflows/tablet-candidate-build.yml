@@ -1,0 +1,39 @@
+name: Tablet candidate build
+on:
+  push:
+    branches: [tablet-simple-usb-20261212]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm test
+      - name: Android dependencies
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          git clone --depth 1 --branch v3.9.0 https://github.com/mik3y/usb-serial-for-android.git /tmp/usbserial
+          curl -fL --retry 3 https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.8.2/annotation-jvm-1.8.2.jar -o /tmp/annotation.jar
+          keytool -genkeypair -keystore /tmp/candidate.jks -storepass candidate123 -keypass candidate123 -alias candidate -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CubeLink Test Candidate"
+      - name: Build and verify test APK
+        env:
+          SIGNING_PASS: candidate123
+        run: |
+          export SDK_PLATFORM="$ANDROID_HOME/platforms/android-35"
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          export USB_SERIAL_SRC=/tmp/usbserial
+          export ANNOTATION_JAR=/tmp/annotation.jar
+          export SIGNING_STORE=/tmp/candidate.jks
+          export APK_OUT="$PWD/CubeLink-Tablet-Unified-1.2.2-test.apk"
+          bash tablet/android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CubeLink-Tablet-1.2.2-test
+          path: CubeLink-Tablet-Unified-1.2.2-test.apk
+          if-no-files-found: error
