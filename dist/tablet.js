@@ -25,7 +25,7 @@ if (physical) {
   document.querySelector('.mode').textContent='● 실물 제어';
   for(const id of ['run','judge','distance'])document.getElementById(id)?.classList.add('mode-hidden');
   button('▶ 실시간 실행',()=>document.getElementById('real-run').click());
-  button('USB 연결 관리', () => document.getElementById('hardware').click());
+  button('로봇 연결', () => document.getElementById('hardware').click());
   button('■ 정지', () => document.getElementById('hw-emergency').click());
   const distance = document.createElement('output'), graph = document.createElement('canvas');
   graph.id='hw-graph'; nav.append(distance,graph);
