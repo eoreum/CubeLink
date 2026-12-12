@@ -32,10 +32,10 @@ jobs:
           export USB_SERIAL_SRC=/tmp/usbserial
           export ANNOTATION_JAR=/tmp/annotation.jar
           export SIGNING_STORE=/tmp/candidate.jks
-          export APK_OUT="$PWD/CubeLink-Tablet-Unified-1.2.2-test.apk"
+          export APK_OUT="$PWD/CubeLink-Tablet-Unified-1.2.3-test.apk"
           bash tablet/android/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: CubeLink-Tablet-1.2.2-test
-          path: CubeLink-Tablet-Unified-1.2.2-test.apk
+          name: CubeLink-Tablet-1.2.3-test
+          path: CubeLink-Tablet-Unified-1.2.3-test.apk
           if-no-files-found: error
