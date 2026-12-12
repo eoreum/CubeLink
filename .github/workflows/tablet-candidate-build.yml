@@ -15,10 +15,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm test
-      - uses: android-actions/setup-android@v3
       - name: Android dependencies
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path "*/bin/sdkmanager" -type f | sort -V | tail -1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
           git clone --depth 1 --branch v3.9.0 https://github.com/mik3y/usb-serial-for-android.git /tmp/usbserial
           curl -fL --retry 3 https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.8.2/annotation-jvm-1.8.2.jar -o /tmp/annotation.jar
           keytool -genkeypair -keystore /tmp/candidate.jks -storepass candidate123 -keypass candidate123 -alias candidate -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CubeLink Test Candidate"
