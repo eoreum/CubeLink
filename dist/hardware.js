@@ -22,6 +22,13 @@ export class CubeLinkUSB{
   const a=/^A,(6|9|10|11),(\d+)$/.exec(line);if(a){const k=Object.keys(PINS).find(k=>PINS[k]===Number(a[1])),v=Number(a[2]);if(v>=LIMITS[k][0]&&v<=LIMITS[k][1])this.reportedPose[k]=v;}
   const u=/^U,(-?\d+(?:\.\d+)?)$/.exec(line);if(u){const cm=Number(u[1]);this.distance=cm>0&&cm<=400?cm:null;this.distanceAt=this.distance===null?0:this.now();if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("tablet-distance",{detail:this.distance}));}
   if(line==='EMERGENCY_STOPPED'){this.epoch++;this.lastSeen=this.now();if(this.identity)this.identity.stop=true;this.setState(this.identity?.safeInit?'recovery':'verified','모터 해제 확인 · 자세 재확인이 필요합니다.');}
+  // Tablet: observed classroom firmware reports UNU,999 when distance is unavailable.
+  // Treat only this exact response as unavailable sensor data, never as proof of board identity.
+  if(globalThis.TabletDevice&&line==='ERR,UNU,999'){
+    this.distance=null;this.distanceAt=0;
+    if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('tablet-distance',{detail:null}));
+    this.onChange(this);return;
+  }
   if(/^ERR,|^FAULT,/.test(line)){this.fault('펌웨어 오류: '+line);return;}
   for(const w of [...this.waiters])if(w.test(line))w.resolve(line);this.onChange(this);
  }
