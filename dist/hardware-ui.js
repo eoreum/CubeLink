@@ -16,19 +16,19 @@ export function mountHardware({program,highlight,lock,status,beginPhysical,onPos
  async function action(fn){if(busy)return;setBusy(true);try{await fn();}catch(e){status(e.message);$('hw-status').textContent=e.message;}finally{setBusy(false);}}
  const simpleTablet=!!window.TabletDevice&&new URLSearchParams(location.search).get('mode')==='usb';
  $('hardware').textContent=simpleTablet?'로봇 연결':'USB 실물 연결';
- $('hardware').onclick=()=>{if(!simpleTablet||usb.ready||usb.state==='recovery'){ $('hardware-dialog').showModal();render();return; }
+ $('hardware').onclick=()=>{if(!simpleTablet||usb.ready){ $('hardware-dialog').showModal();render();return; }
  action(async()=>{if(usb.state==='fault')await usb.close(false);
  if(usb.state==='disconnected')await usb.connect();
- if(usb.state==='recovery'){ $('hardware-dialog').showModal();return; }
- if(usb.state!=='verified')return;
+ if(!['verified','recovery'].includes(usb.state))return;
  const auto=!!usb.identity?.safeInit&&$('hw-power').value==='auto';
+ if(usb.state==='recovery'&&!auto){$('hardware-dialog').showModal();return;}
  const pose={...usb.reportedPose};
  const known=Object.keys(LIMITS).every(k=>Number.isFinite(pose[k])&&pose[k]>=LIMITS[k][0]&&pose[k]<=LIMITS[k][1]);
  if(!auto&&!known){
   for(const k of Object.keys(LIMITS))if(!Number.isFinite(pose[k]))pose[k]=INITIALIZED[k];
   if(!window.confirm('구형 펌웨어: 각도 센서 확인 불가. 교사가 팔을 받치고 실제 자세가 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 인지 직접 확인하세요. 다르면 취소 후 고급 설정에서 각도를 입력하세요. 자동 이동은 하지 않습니다. 모터 전원은 별도로 차단해야 합니다.')){$('hardware-dialog').showModal();return;}
  }
- if((auto||known)&&!window.confirm(auto?'팔을 받치고 저장자세 90° / 30° / 160° / 90°인지 확인하세요. 확인하면 안전 초기화가 시작됩니다.':'팔을 받치고 실제 관절이 보고된 각도 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 와 같은지 확인하세요. 일치할 때만 진행하세요.')){ $('hardware-dialog').showModal();return; }
+ if((auto||known)&&!window.confirm(auto?'교사가 서보 전원을 차단한 상태에서 저장자세 90° / 30° / 160° / 90°를 확인한 후 팔을 받치고 전원을 준비하세요. 이동 경로가 비어 있고 안전할 때만 확인을 누르세요. 복구가 필요하면 복구 후 초기화합니다.':'팔을 받치고 실제 관절이 보고된 각도 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 와 같은지 확인하세요. 일치할 때만 진행하세요.')){ $('hardware-dialog').showModal();return; }
  await usb.initialize(true,{powerMode:$('hw-power').value,pose});
  $('hw-trial').checked=true;onPose({...usb.pose});status(usb.message);render();
  });};
