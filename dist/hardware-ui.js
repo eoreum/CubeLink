@@ -7,38 +7,38 @@ export function mountHardware({program,highlight,lock,status,beginPhysical,onPos
  const physicalRunner=new PhysicalRunner(usb,{onStep:highlight,onPose,onSensor});
  function render(){const state=usb.state,connected=state!=='disconnected';if(state!==lastState&&['verified','recovery'].includes(state)){const pose=lastState==='verifying'?usb.reportedPose:usb.pose;for(const k of Object.keys(LIMITS))if(Number.isFinite(pose?.[k]))$('hw-start-'+k).value=pose[k];}lastState=state;$('hw-status').textContent=usb.message||'USB 연결 전';$('hw-state').textContent=({disconnected:'연결 전',opening:'포트 선택',verifying:'펌웨어 확인',verified:usb.identity?.safeInit?'정상 연결 · 준비 전':'호환 모드 연결',recovery:'자세 확인 필요',initializing:'초기화 중',ready:usb.autoInitialized?'실물 준비 완료':'호환 모드 준비',stopping:'모터 해제 중',parking:'저장 종료 중',fault:'연결 오류'})[state];
   const automatic=!!usb.identity?.safeInit&&$('hw-power').value==='auto';$('hw-confirm-label').textContent=automatic?'전원을 끈 상태에서 저장자세 90° / 30° / 160° / 90°를 맞추고 팔을 받쳤습니다.':'현재 로봇 자세와 아래 시작각도를 확인했습니다. 자동 초기화 없이 한 축씩 점검합니다.';$('hw-start-pose').hidden=automatic;$('hw-init').textContent=automatic?'확인한 저장자세에서 초기화':'현재 자세 확인 · 호환 제어 준비';$('hw-firmware').textContent=usb.identity?(usb.identity.firmware+' · '+(usb.identity.mode==='protocol2'?'Protocol 2':'Legacy')+(usb.identity.safeInit?' · 안전 초기화 지원':' · 수동 호환 모드')):'연결 후 자동 표시';$('hw-capabilities').textContent=usb.identity?(usb.identity.stop?'모터 해제 지원 확인':'명령 전송 정지만 가능 · 모터 전원은 유지됩니다.'):'지원 기능은 연결 후 확인합니다.';$('hw-emergency').textContent=usb.identity?.stop?'■ 모터 해제':'■ 전송 정지';
-  $('hw-connect').disabled=connected||busy||!usb.serial;$('hw-power').disabled=busy||usb.ready;$('hw-init').disabled=busy||!['verified','recovery'].includes(state)||!$('hw-confirm').checked;$('hw-disconnect').disabled=!connected||busy;$('hw-park').disabled=!usb.ready||!usb.canPark||busy;$('hw-manual').disabled=!usb.ready||busy;$('hw-teach').disabled=!usb.ready||busy;$('real-run').disabled=!usb.ready||busy||!$('hw-trial').checked;$('hw-emergency').disabled=!usb.identity||!usb.writer;
-  const readyText=physicalRunner.running?'실시간 실행 중 · 연결된 로봇에 전송':!connected?'실시간 실행: USB 연결 필요':!usb.ready?'실시간 실행: 초기화 또는 현재 자세 확인 필요':!$('hw-trial').checked?'실시간 실행: 연결 창에서 시험판 안내 확인 필요':busy?'실시간 실행: 다른 작업 진행 중':'실시간 실행 준비 완료';$('realtime-ready').textContent=readyText;$('real-run').title=readyText;$('real-run').textContent=physicalRunner.running?'실시간 실행 중…':'▶ 실시간 실행';
+  $('hw-connect').disabled=connected||busy||!usb.serial;$('hw-power').disabled=busy||usb.ready;$('hw-init').disabled=busy||!['verified','recovery'].includes(state)||!$('hw-confirm').checked;$('hw-disconnect').disabled=!connected||busy;$('hw-park').disabled=!usb.ready||!usb.canPark||busy;$('hw-manual').disabled=!usb.ready||busy;$('hw-teach').disabled=!usb.ready||busy;$('real-run').disabled=busy||(!usb.ready&&!(simpleTablet&&['verified','recovery'].includes(state)&&usb.identity?.servo))||(!simpleTablet&&!$('hw-trial').checked);$('hw-emergency').disabled=!usb.identity||!usb.writer;
+  const readyText=physicalRunner.running?'실시간 실행 중 · 연결된 로봇에 전송':!connected?'실시간 실행: USB 연결 필요':!usb.ready?(simpleTablet&&['verified','recovery'].includes(state)&&usb.identity?.servo?'USB 연결 완료 · 실행 시 안전 확인':'실시간 실행: 초기화 또는 현재 자세 확인 필요'):!simpleTablet&&!$('hw-trial').checked?'실시간 실행: 연결 창에서 시험판 안내 확인 필요':busy?'실시간 실행: 다른 작업 진행 중':'실시간 실행 준비 완료';$('realtime-ready').textContent=readyText;$('real-run').title=readyText;$('real-run').textContent=physicalRunner.running?'실시간 실행 중…':'▶ 실시간 실행';
   $('hw-distance').textContent=usb.distance===null?'미수신':usb.distance+' cm'+(Date.now()-usb.distanceAt>1500?' (오래된 값)':'');$('hw-pose').textContent=Object.values(usb.pose).join('° / ')+'°';$('hw-taught').textContent=[...usb.teach.keys()].join(', ')||'저장한 작업대 위치 없음';
   if(!['initializing','verified','recovery'].includes(state))$('hw-confirm').checked=false;
  }
  function setBusy(value){busy=value;lock(value);render();}
  async function action(fn){if(busy)return;setBusy(true);try{await fn();}catch(e){status(e.message);$('hw-status').textContent=e.message;}finally{setBusy(false);}}
  const simpleTablet=!!window.TabletDevice&&new URLSearchParams(location.search).get('mode')==='usb';
- $('hardware').textContent=simpleTablet?'로봇 연결':'USB 실물 연결';
- $('hardware').onclick=()=>{if(!simpleTablet||usb.ready){ $('hardware-dialog').showModal();render();return; }
+ $('hardware').textContent=simpleTablet?'실시간 연결':'USB 실물 연결';
+ $('hardware').onclick=()=>{if(!simpleTablet||usb.ready||['verified','recovery'].includes(usb.state)){ $('hardware-dialog').showModal();render();return; }
  action(async()=>{if(usb.state==='fault')await usb.close(false);
  if(usb.state==='disconnected')await usb.connect();
- if(!['verified','recovery'].includes(usb.state))return;
- const auto=!!usb.identity?.safeInit&&$('hw-power').value==='auto';
- if(usb.state==='recovery'&&!auto){$('hardware-dialog').showModal();return;}
+ if(['verified','recovery'].includes(usb.state)){status('USB 포트 연결 완료 · 실행 시 안전 자세 확인');render();}
+ });};
+ async function prepareTabletRun(){
+ if(usb.ready)return true;
+ if(!['verified','recovery'].includes(usb.state)||!usb.identity?.servo)throw Error('로봇 연결과 서보 지원을 확인하세요.');
+ const auto=!!usb.identity.safeInit&&$('hw-power').value==='auto';
  const pose={...usb.reportedPose};
  const known=Object.keys(LIMITS).every(k=>Number.isFinite(pose[k])&&pose[k]>=LIMITS[k][0]&&pose[k]<=LIMITS[k][1]);
- if(!auto&&!known){
-  for(const k of Object.keys(LIMITS))if(!Number.isFinite(pose[k]))pose[k]=INITIALIZED[k];
-  if(!window.confirm('구형 펌웨어: 각도 센서 확인 불가. 교사가 팔을 받치고 실제 자세가 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 인지 직접 확인하세요. 다르면 취소 후 고급 설정에서 각도를 입력하세요. 자동 이동은 하지 않습니다. 모터 전원은 별도로 차단해야 합니다.')){$('hardware-dialog').showModal();return;}
- }
- if((auto||known)&&!window.confirm(auto?'교사가 서보 전원을 차단한 상태에서 저장자세 90° / 30° / 160° / 90°를 확인한 후 팔을 받치고 전원을 준비하세요. 이동 경로가 비어 있고 안전할 때만 확인을 누르세요. 복구가 필요하면 복구 후 초기화합니다.':'팔을 받치고 실제 관절이 보고된 각도 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 와 같은지 확인하세요. 일치할 때만 진행하세요.')){ $('hardware-dialog').showModal();return; }
+ if(!auto&&(!known||usb.state==='recovery')){status('안전한 시작 각도를 확인할 수 없습니다. 고급 연결 설정에서 실제 자세를 확인하세요.');$('hardware-dialog').showModal();return false;}
+ if(!window.confirm(auto?'교사가 팔을 받치고 저장자세 90° / 30° / 160° / 90° 및 이동 경로가 안전한지 확인하세요. 확인하면 초기화 후 코딩을 실행합니다.':'팔을 받치고 실제 관절이 보고된 각도 '+Object.keys(LIMITS).map(k=>pose[k]+'°').join(' / ')+' 와 같은지 확인하세요.'))return false;
  await usb.initialize(true,{powerMode:$('hw-power').value,pose});
- $('hw-trial').checked=true;onPose({...usb.pose});status(usb.message);render();
- });};
+ $('hw-trial').checked=true;onPose({...usb.pose});render();return usb.ready;
+ }
  $('hw-connect').onclick=()=>action(async()=>{await usb.connect();for(const k of Object.keys(LIMITS))$('hw-start-'+k).value=usb.reportedPose[k]??90;render();});$('hw-init').onclick=()=>action(async()=>{const pose=Object.fromEntries(Object.keys(LIMITS).map(k=>[k,Number($('hw-start-'+k).value)]));await usb.initialize($('hw-confirm').checked,{powerMode:$('hw-power').value,pose});if(simpleTablet){$('hw-trial').checked=true;$('hardware-dialog').close();}onPose({...usb.pose});status(usb.message);});
  $('hw-power').onchange=()=>{$('hw-confirm').checked=false;render();};$('hw-confirm').onchange=render;$('hw-trial').onchange=render;$('hw-disconnect').onclick=()=>action(async()=>{await usb.close();status(usb.message);});$('hw-park').onclick=()=>action(async()=>{await usb.park();onPose({...usb.pose});status('저장자세 이동·모터 해제 완료');});
  $('hw-emergency').onclick=async()=>{physicalRunner.cancel();try{await usb.emergency();status(usb.message);}catch(e){status(e.message);}render();};
  function range(){const k=$('hw-joint').value,[lo,hi]=LIMITS[k];$('hw-angle').min=lo;$('hw-angle').max=hi;$('hw-angle').value=usb.pose[k];$('hw-range').textContent=lo+'~'+hi+'°';}range();$('hw-joint').onchange=range;
  $('hw-manual').onclick=()=>action(async()=>{physical=true;try{beginPhysical();await usb.moveTo({...usb.pose,[$('hw-joint').value]:Number($('hw-angle').value)},{onPose});status('선택한 관절의 명령 전송 완료 · 실제 방향을 확인하세요.');}finally{physical=false;}});
  $('hw-teach').onclick=()=>{try{usb.record($('hw-station').value,$('hw-level').value);status('현재 명령 자세를 작업대 위치로 저장했습니다.');}catch(e){status(e.message);}render();};
- $('real-run').onclick=()=>action(async()=>{if(!$('hw-trial').checked)throw Error('실물 시험판 안내를 먼저 확인하세요.');const p=program();physical=true;beginPhysical();status('실시간 실행 중 · 현재 블록을 연결된 로봇에 순서대로 전송합니다.');const started=performance.now();let timer;try{const execution=physicalRunner.run(p);render();timer=setInterval(()=>onElapsed(performance.now()-started),100);const done=await execution;status(done?'실시간 실행 완료 · 실제 큐브 결과는 관찰로 확인하세요.':'실시간 실행을 정지했습니다.');}catch(e){if(!leaving)await usb.emergency().catch(()=>{});throw e;}finally{clearInterval(timer);onElapsed(performance.now()-started);physical=false;highlight(null);}});
+ $('real-run').onclick=()=>action(async()=>{if(simpleTablet){if(!await prepareTabletRun())return;}else if(!$('hw-trial').checked)throw Error('실물 시험판 안내를 먼저 확인하세요.');const p=program();physical=true;beginPhysical();status('실시간 실행 중 · 현재 블록을 연결된 로봇에 순서대로 전송합니다.');const started=performance.now();let timer;try{const execution=physicalRunner.run(p);render();timer=setInterval(()=>onElapsed(performance.now()-started),100);const done=await execution;status(done?'실시간 실행 완료 · 실제 큐브 결과는 관찰로 확인하세요.':'실시간 실행을 정지했습니다.');}catch(e){if(!leaving)await usb.emergency().catch(()=>{});throw e;}finally{clearInterval(timer);onElapsed(performance.now()-started);physical=false;highlight(null);}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&physicalRunner.running){physicalRunner.cancel();usb.emergency().catch(()=>{});}});
  window.addEventListener('beforeunload',e=>{if(usb.ready||physicalRunner.running){e.preventDefault();e.returnValue='';}});
  $('hw-notice').textContent=hardwareStatus.reason+(usb.serial?'':' 이 브라우저에서는 USB 시리얼을 사용할 수 없습니다. PC Chrome/Edge로 열어주세요.');render();
