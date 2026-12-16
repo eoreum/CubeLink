@@ -1,7 +1,7 @@
-name: Publish Tablet 1.2.4 test APK
+name: Replace existing Tablet APK with 1.2.8 test candidate
 on:
   push:
-    branches: [tablet-simple-usb-20261212]
+    branches: [tablet-fix-20261216]
     paths: ['.github/workflows/tablet-test-publish.yml']
 permissions:
   actions: read
@@ -10,19 +10,28 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tablet-apk-1.2.7
       - uses: actions/download-artifact@v4
         with:
-          name: CubeLink-Tablet-1.2.4-test
-          run-id: 49053186875
+          name: CubeLink-Tablet-1.2.8-test
+          run-id: 49703148567
           github-token: ${{ github.token }}
-          path: candidate
-      - name: Publish exact test APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          path: ${{ runner.temp }}/candidate
+      - name: Verify and atomically replace existing APK
         run: |
           set -eu
-          apk=candidate/CubeLink-Tablet-Unified-1.2.4-test.apk
+          apk="$RUNNER_TEMP/candidate/CubeLink-Tablet-Unified-1.2.8-test.apk"
           test -s "$apk"
-          sha256sum "$apk"
-          gh release create tablet-v1.2.4-test "$apk" --target 825210143cc2df619974af6a8b017db435aa38ae --prerelease --title "CubeLink Tablet 1.2.4 Test" --notes "Signed test candidate from build 49053186875. Physical USB operation has not been verified. Not a production release."
+          tools="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$tools" verify --verbose "$apk"
+          "$(dirname "$tools")/aapt" dump badging "$apk" | grep "versionName='1.2.8'"
+          cp "$apk" CubeLink-Tablet-Unified-1.2.7.apk
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- CubeLink-Tablet-Unified-1.2.7.apk
+          git commit -m 'Replace fixed download APK with signed 1.2.8 test candidate'
+          git push origin HEAD:tablet-apk-1.2.7
+          curl -fL --retry 5 --retry-delay 5 -H 'Cache-Control: no-cache' 'https://raw.githubusercontent.com/eoreum/CubeLink/tablet-apk-1.2.7/CubeLink-Tablet-Unified-1.2.7.apk' -o "$RUNNER_TEMP/public.apk"
+          cmp "$apk" "$RUNNER_TEMP/public.apk"
