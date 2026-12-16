@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.eoreum.cubelink.tablet" android:versionCode="129" android:versionName="1.2.9">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.eoreum.cubelink.tablet" android:versionCode="130" android:versionName="1.2.10">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="32"/>
  <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
  <application android:label="CubeLink Studio Tablet Unified" android:icon="@drawable/cube" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
