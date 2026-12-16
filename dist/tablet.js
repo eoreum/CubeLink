@@ -59,5 +59,14 @@ measureViewport();new ResizeObserver(measureViewport).observe(nav);
 // Compact tablet layout: move mission details into an accessible disclosure.
 const main=document.querySelector('main'),brief=document.querySelector('.brief'),hint=document.getElementById('hint-text');
 if(main&&brief){const disclosure=document.createElement('details');disclosure.className='tablet-mission-details';const summary=document.createElement('summary');summary.textContent='미션 설명 · 성공 조건 · 힌트';disclosure.append(summary);brief.before(disclosure);disclosure.append(brief);if(hint)disclosure.append(hint);}
-const version=document.createElement('span');version.className='tablet-version';version.textContent='v1.2.12';nav.append(version);
+const version=document.createElement('span');version.className='tablet-version';version.textContent='v1.2.13';nav.append(version);
 document.body.classList.add('tablet-fit');
+
+// Move existing controls (not copies) so handlers and IDs remain intact.
+const studio=document.querySelector('.studio'),sim=studio?.querySelector('.simulation'),coding=studio?.querySelector('.coding');
+const portraitSlot=document.createElement('div');portraitSlot.className='tablet-portrait-controls';main?.prepend(portraitSlot);
+const side=document.createElement('div');side.className='tablet-side-controls';sim?.prepend(side);
+const controlNodes=[nav,document.querySelector('.mission-top'),document.querySelector('.tablet-mission-details'),coding?.querySelector('.panel-bar'),coding?.querySelector('.quick'),document.querySelector('footer')].filter(Boolean);
+const landscape=matchMedia('(orientation:landscape) and (min-width:640px)');
+function placeControls(){const wide=landscape.matches;document.body.classList.toggle('tablet-side-layout',wide);const target=wide?side:portraitSlot;for(const node of controlNodes){if(!wide&&node.matches('.panel-bar,.quick')){coding.insertBefore(node,document.getElementById('workspace'));}else if(!wide&&node.matches('footer')){main.append(node);}else target.append(node);}measureViewport();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}
+landscape.addEventListener('change',placeControls);placeControls();
