@@ -1,5 +1,5 @@
 import {CubeLinkUSB,hardwareStatus,INITIALIZED} from './hardware.js';
-import {PhysicalRunner} from './hardware-runner.js';
+import {PhysicalRunner,physicalPreflight} from './hardware-runner.js';
 import {LIMITS} from './core.js';
 export function mountHardware({program,highlight,lock,status,beginPhysical,onPose,onSensor,onElapsed=()=>{}}){
  const $=id=>document.getElementById(id);let leaving=false,busy=false,physical=false,lastState='disconnected';const lines=[];
@@ -43,7 +43,7 @@ export function mountHardware({program,highlight,lock,status,beginPhysical,onPos
  function range(){const k=$('hw-joint').value,[lo,hi]=LIMITS[k];$('hw-angle').min=lo;$('hw-angle').max=hi;$('hw-angle').value=usb.pose[k];$('hw-range').textContent=lo+'~'+hi+'°';}range();$('hw-joint').onchange=range;
  $('hw-manual').onclick=()=>action(async()=>{physical=true;try{beginPhysical();await usb.moveTo({...usb.pose,[$('hw-joint').value]:Number($('hw-angle').value)},{onPose});status('선택한 관절의 명령 전송 완료 · 실제 방향을 확인하세요.');}finally{physical=false;}});
  $('hw-teach').onclick=()=>{try{usb.record($('hw-station').value,$('hw-level').value);status('현재 명령 자세를 작업대 위치로 저장했습니다.');}catch(e){status(e.message);}render();};
- $('real-run').onclick=()=>action(async()=>{if(simpleTablet){if(!usb.ready)throw Error('초기화가 완료되지 않았습니다.');}else if(!$('hw-trial').checked)throw Error('실물 시험판 안내를 먼저 확인하세요.');const p=program();physical=true;beginPhysical();status('실시간 실행 중 · 현재 블록을 연결된 로봇에 순서대로 전송합니다.');const started=performance.now();let timer;try{const execution=physicalRunner.run(p);render();timer=setInterval(()=>onElapsed(performance.now()-started),100);const done=await execution;status(done?'실시간 실행 완료 · 실제 큐브 결과는 관찰로 확인하세요.':'실시간 실행을 정지했습니다.');}catch(e){if(!leaving)await usb.emergency().catch(()=>{});throw e;}finally{clearInterval(timer);onElapsed(performance.now()-started);physical=false;highlight(null);}});
+ $('real-run').onclick=()=>action(async()=>{if(simpleTablet){if(!usb.ready)throw Error('초기화가 완료되지 않았습니다.');}else if(!$('hw-trial').checked)throw Error('실물 시험판 안내를 먼저 확인하세요.');const p=program();physicalPreflight(p,usb);physical=true;beginPhysical();if(simpleTablet)window.setTabletTwin?.(true);status('실시간 실행 중 · 현재 블록을 연결된 로봇에 순서대로 전송합니다.');const started=performance.now();let timer;try{const execution=physicalRunner.run(p);render();timer=setInterval(()=>onElapsed(performance.now()-started),100);const done=await execution;status(usb.ready?'실시간 실행 종료 · 연결 유지 · 다시 실행할 수 있습니다.':done?'실시간 실행 완료':'실시간 실행을 정지했습니다.');}catch(e){if(!leaving)await usb.emergency().catch(()=>{});throw e;}finally{clearInterval(timer);onElapsed(performance.now()-started);physical=false;highlight(null);if(simpleTablet)window.setTabletTwin?.(false);}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&physicalRunner.running){physicalRunner.cancel();usb.emergency().catch(()=>{});}});
  window.addEventListener('beforeunload',e=>{if(usb.ready||physicalRunner.running){e.preventDefault();e.returnValue='';}});
  $('hw-notice').textContent=hardwareStatus.reason+(usb.serial?'':' 이 브라우저에서는 USB 시리얼을 사용할 수 없습니다. PC Chrome/Edge로 열어주세요.');render();
