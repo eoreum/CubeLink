@@ -48,6 +48,7 @@ if (physical) {
 } else {
   button('▶ 실행',()=>document.getElementById('run').click());
   button('■ 정지',()=>document.getElementById('stop').click());
+  button('화면 확대/복귀',()=>window.setTabletTwin(!document.body.classList.contains('tablet-twin-full')));
   for(const id of ['real-run','realtime-ready','hardware']) document.getElementById(id)?.classList.add('mode-hidden');
 }
 document.querySelector('.brand')?.removeAttribute('href');
@@ -59,7 +60,7 @@ measureViewport();new ResizeObserver(measureViewport).observe(nav);
 // Compact tablet layout: move mission details into an accessible disclosure.
 const main=document.querySelector('main'),brief=document.querySelector('.brief'),hint=document.getElementById('hint-text');
 if(main&&brief){const disclosure=document.createElement('details');disclosure.className='tablet-mission-details';const summary=document.createElement('summary');summary.textContent='미션 설명 · 성공 조건 · 힌트';disclosure.append(summary);brief.before(disclosure);disclosure.append(brief);if(hint)disclosure.append(hint);}
-const version=document.createElement('span');version.className='tablet-version';version.textContent='v1.2.13';nav.append(version);
+const version=document.createElement('span');version.className='tablet-version';version.textContent='v1.2.14';nav.append(version);
 document.body.classList.add('tablet-fit');
 
 // Move existing controls (not copies) so handlers and IDs remain intact.
