@@ -55,3 +55,9 @@ let resizeFrame=0;new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resi
 document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))setTimeout(()=>e.target.scrollIntoView({block:'nearest'}),220);});
 
 measureViewport();new ResizeObserver(measureViewport).observe(nav);
+
+// Compact tablet layout: move mission details into an accessible disclosure.
+const main=document.querySelector('main'),brief=document.querySelector('.brief'),hint=document.getElementById('hint-text');
+if(main&&brief){const disclosure=document.createElement('details');disclosure.className='tablet-mission-details';const summary=document.createElement('summary');summary.textContent='미션 설명 · 성공 조건 · 힌트';disclosure.append(summary);brief.before(disclosure);disclosure.append(brief);if(hint)disclosure.append(hint);}
+const version=document.createElement('span');version.className='tablet-version';version.textContent='v1.2.12';nav.append(version);
+document.body.classList.add('tablet-fit');
