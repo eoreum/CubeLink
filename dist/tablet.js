@@ -16,17 +16,20 @@ let leaving = false;
 window.returnHome = async () => {
   if (leaving) return;
   leaving = true;
+  const exitButtons=[...nav.querySelectorAll('button')].filter(b=>b.dataset.tabletSafeExit!==undefined||b.textContent.includes('대문'));
+  exitButtons.forEach(b=>b.disabled=true);
   try {if ((await window.tabletLeave?.()) !== false) location.replace(home);}
   catch (e) {alert(e.message);}
-  finally {leaving = false;}
+  finally {leaving = false;exitButtons.forEach(b=>b.disabled=false);}
 };
-button('‹ 대문', window.returnHome);
+button(physical?'‹ 대문 · 안전 종료':'‹ 대문', window.returnHome);
 if (physical) {
   document.querySelector('.mode').textContent='● 실물 제어';
   for(const id of ['run','judge','distance'])document.getElementById(id)?.classList.add('mode-hidden');
   const runButton=button('▶ 실시간 실행',()=>document.getElementById('real-run').click());runButton.dataset.tabletRun='';runButton.disabled=true;
   button('로봇 연결', () => document.getElementById('hardware').click()).dataset.tabletConnect='';
   button('■ 정지', () => document.getElementById('hw-emergency').click());
+  const safeExit=button('안전 종료',window.returnHome);safeExit.dataset.tabletSafeExit='';
   button('화면 확대/복귀',()=>{document.querySelector('.studio')?.classList.toggle('twin-expanded');window.dispatchEvent(new Event('resize'));});
   for(const id of ['real-run','hardware','stop'])document.getElementById(id)?.classList.add('mode-hidden');
   const distance = document.createElement('output'), graph = document.createElement('canvas');
