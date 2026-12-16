@@ -15,12 +15,15 @@ export function mountHardware({program,highlight,lock,status,beginPhysical,onPos
  function setBusy(value){busy=value;lock(value);render();}
  async function action(fn){if(busy)return;setBusy(true);try{await fn();}catch(e){status(e.message);$('hw-status').textContent=e.message;}finally{setBusy(false);}}
  const simpleTablet=!!window.TabletDevice&&new URLSearchParams(location.search).get('mode')==='usb';
- $('hardware').textContent=simpleTablet?'실시간 연결':'USB 실물 연결'; if(simpleTablet){const diagnostic=document.createElement('button');diagnostic.textContent='강사용 진단';diagnostic.onclick=()=>{$('hardware-dialog').showModal();render();};$('hardware').after(diagnostic);}
+ $('hardware').textContent=simpleTablet?'실시간 연결':'USB 실물 연결'; if(simpleTablet){const diagnostic=document.createElement('button');diagnostic.textContent='강사용 진단';diagnostic.onclick=()=>{$('hardware-dialog').showModal();render();};(document.querySelector('.tablet-nav')||$('hardware').parentElement).append(diagnostic);}
  $('hardware').onclick=()=>{if(!simpleTablet){$('hardware-dialog').showModal();render();return;}if(busy)return;if(usb.ready){status('로봇 연결 완료 · 실시간 실행 가능');return;}
  action(async()=>{
-   if(['fault','verified','recovery'].includes(usb.state))await usb.close(false);
-   if(usb.state!=='disconnected')throw Error('연결 처리 중입니다.');
-   await usb.connect();
+   if(usb.state==='fault')await usb.close(false);
+   if(usb.state==='disconnected'){await usb.connect();}
+   else if(!['verified','recovery'].includes(usb.state))throw Error('연결 처리 중입니다.');
+   if(!usb.identity?.safeInit&&usb.state==='verified'){for(let i=0;i<3&&!usb.identity?.safeInit;i++){await usb.write('P');await new Promise(r=>setTimeout(r,600));}}
+   if(usb.state==='recovery'){status('안전 복구 필요 · 로봇팔을 받치고 저장 자세 확인');await prepareTabletRun();return;}
+   if(usb.state==='verified'&&!usb.identity?.safeInit){status('안전 규격 미확인 · 현재 자세 확인 필요');await prepareTabletRun();return;}
    if(usb.state==='verified'&&usb.identity?.safeInit&&usb.latestGreeting?.state==='SAFE'){
      await usb.initialize(true,{powerMode:'auto'});$('hw-trial').checked=true;onPose({...usb.pose});status(usb.message);
    }else{status('안전 초기화 조건 미확인 · 다시 연결하거나 강사용 진단에서 확인하세요.');}
