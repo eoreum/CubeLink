@@ -2,6 +2,8 @@ const device=window.TabletDevice;
 if(device && new URLSearchParams(location.search).get('mode')==='usb'){
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const serial={async requestPort(){
+    device.close();
+    await sleep(250);
     device.request();
     await sleep(100);
     for(let i=0;i<600;i++){
