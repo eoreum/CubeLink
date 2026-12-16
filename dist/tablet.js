@@ -3,6 +3,10 @@ const classic = location.pathname.includes('/classic/');
 const physical = new URLSearchParams(location.search).get('mode') === 'usb';
 const home = classic ? '../home.html' : './home.html';
 document.body.classList.add('tablet');
+if(physical)document.body.classList.add('tablet-live');
+window.setTabletTwin=(expanded)=>{document.body.classList.toggle('tablet-twin-full',!!expanded);document.querySelector('.studio')?.classList.toggle('twin-expanded',!!expanded);requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));};
+function measureViewport(){const v=window.visualViewport;document.documentElement.style.setProperty('--tablet-vh',(v?.height||window.innerHeight)+'px');document.documentElement.style.setProperty('--tablet-nav-h',(document.querySelector('.tablet-nav')?.getBoundingClientRect().height||48)+'px');}
+window.addEventListener('resize',measureViewport);window.visualViewport?.addEventListener('resize',measureViewport);
 const nav = document.createElement('nav');
 nav.className = 'tablet-nav';
 document.body.prepend(nav);
@@ -30,7 +34,7 @@ if (physical) {
   button('로봇 연결', () => document.getElementById('hardware').click()).dataset.tabletConnect='';
   button('■ 정지', () => document.getElementById('hw-emergency').click());
   const safeExit=button('안전 종료',window.returnHome);safeExit.dataset.tabletSafeExit='';
-  button('화면 확대/복귀',()=>{document.querySelector('.studio')?.classList.toggle('twin-expanded');window.dispatchEvent(new Event('resize'));});
+  button('화면 확대/복귀',()=>{window.setTabletTwin(!document.body.classList.contains('tablet-twin-full'));});
   for(const id of ['real-run','hardware','stop'])document.getElementById(id)?.classList.add('mode-hidden');
   const distance = document.createElement('output'), graph = document.createElement('canvas');
   graph.id='hw-graph'; nav.append(distance,graph);
@@ -49,3 +53,5 @@ if (physical) {
 document.querySelector('.brand')?.removeAttribute('href');
 let resizeFrame=0;new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}).observe(document.getElementById('workspace'));
 document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))setTimeout(()=>e.target.scrollIntoView({block:'nearest'}),220);});
+
+measureViewport();new ResizeObserver(measureViewport).observe(nav);
