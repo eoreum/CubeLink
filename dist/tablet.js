@@ -10,7 +10,7 @@ function button(label, action) {
   const b = document.createElement('button');
   b.textContent = label;
   b.onclick = action;
-  nav.append(b);
+  nav.append(b);return b;
 }
 let leaving = false;
 window.returnHome = async () => {
@@ -24,8 +24,8 @@ button('‹ 대문', window.returnHome);
 if (physical) {
   document.querySelector('.mode').textContent='● 실물 제어';
   for(const id of ['run','judge','distance'])document.getElementById(id)?.classList.add('mode-hidden');
-  button('▶ 실시간 실행',()=>document.getElementById('real-run').click());
-  button('로봇 연결', () => document.getElementById('hardware').click());
+  const runButton=button('▶ 실시간 실행',()=>document.getElementById('real-run').click());runButton.dataset.tabletRun='';runButton.disabled=true;
+  button('로봇 연결', () => document.getElementById('hardware').click()).dataset.tabletConnect='';
   button('■ 정지', () => document.getElementById('hw-emergency').click());
   const distance = document.createElement('output'), graph = document.createElement('canvas');
   graph.id='hw-graph'; nav.append(distance,graph);
@@ -42,5 +42,5 @@ if (physical) {
   for(const id of ['real-run','realtime-ready','hardware']) document.getElementById(id)?.classList.add('mode-hidden');
 }
 document.querySelector('.brand')?.removeAttribute('href');
-new ResizeObserver(()=>window.dispatchEvent(new Event('resize'))).observe(document.getElementById('workspace'));
+let resizeFrame=0;new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}).observe(document.getElementById('workspace'));
 document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))setTimeout(()=>e.target.scrollIntoView({block:'nearest'}),220);});
