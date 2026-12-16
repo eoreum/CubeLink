@@ -1,4 +1,4 @@
-name: Replace existing Tablet APK with 1.2.13 test candidate
+name: Replace existing Tablet APK with 1.2.14 test candidate
 on:
   push:
     branches: [tablet-fix-20261216]
@@ -15,27 +15,27 @@ jobs:
           ref: tablet-apk-1.2.7
       - uses: actions/download-artifact@v4
         with:
-          name: CubeLink-Tablet-1.2.13-test
-          run-id: 49797856903
+          name: CubeLink-Tablet-1.2.14-test
+          run-id: 49803515224
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/candidate
       - name: Verify and atomically replace existing APK
         run: |
           set -eu
-          apk="$RUNNER_TEMP/candidate/CubeLink-Tablet-Unified-1.2.13-test.apk"
+          apk="$RUNNER_TEMP/candidate/CubeLink-Tablet-Unified-1.2.14-test.apk"
           test -s "$apk"
           tools="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
           "$tools" verify --verbose "$apk"
-          "$(dirname "$tools")/aapt" dump badging "$apk" | grep "versionName='1.2.13'"
-          cp "$apk" CubeLink-Tablet-Unified-1.2.13.apk
+          "$(dirname "$tools")/aapt" dump badging "$apk" | grep "versionName='1.2.14'"
+          cp "$apk" CubeLink-Tablet-Unified-1.2.14.apk
           cp "$apk" CubeLink-Tablet-Unified-1.2.7.apk
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- CubeLink-Tablet-Unified-1.2.7.apk CubeLink-Tablet-Unified-1.2.13.apk
-          git commit -m 'Replace fixed download APK with signed 1.2.13 test candidate'
+          git add -- CubeLink-Tablet-Unified-1.2.7.apk CubeLink-Tablet-Unified-1.2.14.apk
+          git commit -m 'Replace fixed download APK with signed 1.2.14 test candidate'
           git push origin HEAD:tablet-apk-1.2.7
           curl -fL --retry 5 --retry-delay 5 -H 'Cache-Control: no-cache' 'https://raw.githubusercontent.com/eoreum/CubeLink/tablet-apk-1.2.7/CubeLink-Tablet-Unified-1.2.7.apk' -o "$RUNNER_TEMP/public.apk"
           cmp "$apk" "$RUNNER_TEMP/public.apk"
 
-          curl -fL --retry 5 --retry-delay 5 -H 'Cache-Control: no-cache' 'https://raw.githubusercontent.com/eoreum/CubeLink/tablet-apk-1.2.7/CubeLink-Tablet-Unified-1.2.13.apk' -o "$RUNNER_TEMP/versioned.apk"
+          curl -fL --retry 5 --retry-delay 5 -H 'Cache-Control: no-cache' 'https://raw.githubusercontent.com/eoreum/CubeLink/tablet-apk-1.2.7/CubeLink-Tablet-Unified-1.2.14.apk' -o "$RUNNER_TEMP/versioned.apk"
           cmp "$apk" "$RUNNER_TEMP/versioned.apk"
