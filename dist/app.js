@@ -50,7 +50,9 @@ window.tabletLeave = async () => {
   if (hardware.usb.state !== 'disconnected') {
     if (hardware.usb.ready && !hardware.usb.canPark && !confirm('자동 보관을 지원하지 않는 펌웨어입니다. 팔을 받치고 모터 전원을 확인하셨습니까?')) return false;
     if (hardware.usb.ready) await hardware.quiesce();
+    if (hardware.usb.ready && hardware.usb.canPark) status('안전 종료 중 · 저장 자세 이동 및 모터 해제 확인');
     await hardware.usb.close(true);
+    status('USB 연결 해제 · 안전 종료 절차 완료');
   }
   persist();
   return true;
