@@ -27,6 +27,8 @@ if (physical) {
   const runButton=button('▶ 실시간 실행',()=>document.getElementById('real-run').click());runButton.dataset.tabletRun='';runButton.disabled=true;
   button('로봇 연결', () => document.getElementById('hardware').click()).dataset.tabletConnect='';
   button('■ 정지', () => document.getElementById('hw-emergency').click());
+  button('화면 확대/복귀',()=>{document.querySelector('.studio')?.classList.toggle('twin-expanded');window.dispatchEvent(new Event('resize'));});
+  for(const id of ['real-run','hardware','stop'])document.getElementById(id)?.classList.add('mode-hidden');
   const distance = document.createElement('output'), graph = document.createElement('canvas');
   graph.id='hw-graph'; nav.append(distance,graph);
   const samples=[];
