@@ -13,3 +13,15 @@ body.tablet main,.tablet .panel,.tablet .studio>*{min-width:0;max-width:100%}.ta
 .tablet #status,.tablet #realtime-ready{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .tablet #status{flex:1 1 100%}
 .tablet .tablet-nav{z-index:110}
+
+/* Tablet responsive overrides */
+.tablet main{padding-inline:clamp(8px,2vw,22px)}
+.tablet .select-label{min-width:0;max-width:100%}
+.tablet .studio{gap:clamp(8px,1.5vw,16px)}
+.tablet #workspace{min-height:240px;height:clamp(240px,52dvh,680px);flex:none}
+.tablet .simulation #robot{min-height:180px;height:clamp(180px,40dvh,520px);flex:none}
+.tablet .tablet-nav button{animation:none!important;transition:none!important}
+.tablet dialog{width:min(94vw,800px);padding:clamp(12px,3vw,26px)}
+@media(orientation:landscape) and (min-width:640px){.tablet .studio{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.tablet .coding{min-height:0}}
+@media(orientation:portrait),(max-width:639px){.tablet .studio{grid-template-columns:minmax(0,1fr)}.tablet .coding{min-height:0}.tablet #workspace{height:clamp(300px,50dvh,680px)}}
+@media(max-height:540px) and (orientation:landscape){.tablet footer{position:static}.tablet .tablet-nav{position:sticky;top:0}}
