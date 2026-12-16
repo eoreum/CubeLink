@@ -17,7 +17,7 @@ export class PhysicalRunner{
   if(c.kind==='repeat'||c.kind==='forever'){for(let i=0,n=c.kind==='forever'?Infinity:c.count;i<n&&t===this.token;i++){await this.execute(c.body,t,depth+1);await this.wait(25);}continue;}
   if(c.kind==='if'){const value=this.usb.sensor();this.onSensor(value);const yes=c.op==='le'?value<=c.value:c.op==='ge'?value>=c.value:value===c.value;await this.execute(yes?c.body:c.elseBody,t,depth+1);continue;}
   if(c.kind==='read'){this.onSensor(this.usb.sensor());continue;}
-  if(c.kind==='stop'){this.cancel();await this.usb.emergency();return;}
+  if(c.kind==='stop'){this.cancel();return;}
   if(c.kind==='wait'){for(let left=c.ms;left>0&&t===this.token;left-=25)await this.wait(Math.min(25,left));continue;}
   let pose;if(c.kind==='servo')pose={...this.usb.pose,[c.joint]:c.angle};else if(c.kind==='grip')pose={...this.usb.pose,gripper:c.open?120:50};else if(c.kind==='pose')pose=Object.fromEntries(Object.keys(START).map(k=>[k,c[k]]));else if(c.kind==='station')pose={...this.usb.teach.get(c.station+':'+c.mode),gripper:this.usb.pose.gripper};
   await this.usb.moveTo(pose,{onPose:this.onPose});
