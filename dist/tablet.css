@@ -52,3 +52,14 @@ body.tablet-fit{height:var(--tablet-vh,100dvh);min-height:0;display:flex;flex-di
 
 /* 1.2.14: both modes use the same full-view layout; preserve stop controls. */
 .tablet-fit.tablet-twin-full .studio{display:block;overflow:hidden;background:#fff;padding:0}.tablet-fit.tablet-twin-full .simulation{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden}.tablet-fit.tablet-twin-full .coding{display:none}.tablet-fit.tablet-twin-full .simulation #robot{flex:1 1 0;height:0;min-height:0;max-height:none}.tablet-fit.tablet-twin-full .tablet-side-controls{max-height:none;overflow:visible;flex:0 0 auto}.tablet-fit.tablet-twin-full .tablet-side-controls>:not(.tablet-nav){display:none}.tablet-fit.tablet-twin-full .tablet-side-controls .tablet-nav{position:static;max-height:none}.tablet-fit.tablet-twin-full .simulation .panel-bar,.tablet-fit.tablet-twin-full .simulation .sensor,.tablet-fit.tablet-twin-full #angles{flex:0 0 auto}.tablet-fit.tablet-twin-full .simulation .log-wrap,.tablet-fit.tablet-twin-full .simulation .cargo{display:none}.tablet-fit.tablet-side-layout:not(.tablet-twin-full) .tablet-side-controls{max-height:45%;overflow:auto}.tablet-fit.tablet-side-layout:not(.tablet-twin-full) .simulation #robot{min-height:60px}.tablet-fit:not(.tablet-side-layout).tablet-twin-full .tablet-nav{z-index:110}.tablet-fit.tablet-twin-full .tablet-nav button{min-height:36px}
+
+/* Reserve visible robot viewport even on short screens. */
+.tablet-fit .studio:not(.twin-expanded)>.simulation{overflow:auto}
+.tablet-fit .studio:not(.twin-expanded) .simulation #robot{flex:1 0 180px;min-height:180px;height:auto}
+@media(orientation:landscape) and (min-width:640px){
+.tablet-fit.tablet-side-layout .studio:not(.twin-expanded){grid-template-columns:minmax(0,45fr) minmax(0,55fr)}
+.tablet-fit.tablet-side-layout:not(.tablet-twin-full) .tablet-side-controls{max-height:25%;overflow:auto}
+.tablet-fit.tablet-side-layout:not(.tablet-twin-full) .simulation #robot{min-height:180px}
+}
+.tablet-fit.tablet-twin-full .simulation{overflow:auto}
+.tablet-fit.tablet-twin-full .simulation #robot{flex:1 0 180px;min-height:180px;height:auto}
