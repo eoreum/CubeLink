@@ -63,3 +63,11 @@ body.tablet-fit{height:var(--tablet-vh,100dvh);min-height:0;display:flex;flex-di
 }
 .tablet-fit.tablet-twin-full .simulation{overflow:auto}
 .tablet-fit.tablet-twin-full .simulation #robot{flex:1 0 180px;min-height:180px;height:auto}
+
+/* Portrait: coding first, simulation available through the persistent expand control. */
+@media(orientation:portrait),(max-width:639px){
+.tablet-fit .studio:not(.twin-expanded){grid-template-rows:minmax(0,1fr)}
+.tablet-fit:not(.tablet-twin-full) .studio>.simulation{display:none}
+.tablet-fit:not(.tablet-side-layout).tablet-twin-full .studio{top:var(--tablet-nav-h,48px)}
+}
+.tablet-fit.tablet-twin-full .simulation #robot{min-height:180px;flex:1 0 180px}
