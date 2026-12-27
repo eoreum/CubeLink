@@ -38,6 +38,7 @@ function read(block){
 function draw(){
  const ctx=el('map').getContext('2d');ctx.setTransform(3,0,0,3,0,0);ctx.fillStyle='#e2eeeb';ctx.fillRect(0,0,240,160);
  ctx.fillStyle='#fff';ctx.fillRect(0,52,240,56);
+ paintCourse(ctx,m);
  if([11,12,13,14,20].includes(m)){ctx.strokeStyle='#253937';ctx.lineWidth=3.6;ctx.beginPath();for(let x=0;x<=240;x++)ctx.lineTo(x,lane(w,x));ctx.stroke();}
  if(m===13||m===14){ctx.fillStyle='#253937';ctx.fillRect(96,m===14?40:70,6,m===14?80:20);}
  if(m===19){ctx.strokeStyle='#18765e';ctx.strokeRect(17,69,37,22);}
